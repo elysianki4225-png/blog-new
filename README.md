@@ -4,9 +4,11 @@
 
 ## 特性
 
-- **全自动部署**：一键脚本，支持 Debian 11/13、Ubuntu 22/26、Rocky Linux 8/9
+- **全自动部署**：一键脚本，自动检测系统并优化 (Debian 11/13、Ubuntu 22/24/26、Rocky/RHEL/CentOS/AlmaLinux 8/9)
 - **自动 HTTPS**：Let's Encrypt 证书 + 自签名备用方案
 - **智能域名**：自定义域名或自动分配 (随机前缀 + IP + nip.io)
+- **防火墙自动放行**：自动检测 firewalld/ufw/iptables 并开放 80/443
+- **SELinux 兼容**：RHEL 系自动设置安全策略
 - **隐私保护**：管理员仅可见脱敏 IP (如 192.168.1.*)，48h 日志留存
 - **IP 封禁**：支持 IPv4/IPv6/CIDR 段，批量管理，恶意请求自动检测
 - **Telegram 存储**：备忘录、视频不落盘，直接存到 TG Bot
@@ -27,6 +29,27 @@ sudo ./install.sh
 ```
 
 安装完成后会打印博客和管理后台的 URL。
+
+## 支持的操作系统
+
+脚本会自动检测系统并执行相应优化：
+
+| 系统 | 版本 | 包管理器 | 特殊处理 |
+|------|------|---------|---------|
+| Debian | 11, 12, 13 | apt | ufw 自动放行 |
+| Ubuntu | 22.04, 24.04, 26.04 | apt | ufw 自动放行 |
+| Rocky Linux | 8.x, 9.x | dnf/yum | EPEL, firewalld, SELinux |
+| RHEL | 8.x, 9.x | dnf/yum | EPEL, firewalld, SELinux |
+| CentOS | 8.x, 9.x | dnf/yum | EPEL, firewalld, SELinux |
+| AlmaLinux | 8.x, 9.x | dnf/yum | EPEL, firewalld, SELinux |
+
+**自动检测与优化：**
+- 自动识别系统家族 (debian / rhel)
+- 自动安装缺失依赖 (xz, socat, cron 等)
+- 自动处理防火墙 (firewalld / ufw / iptables)
+- 自动处理 SELinux (RHEL 系)
+- 自动安装 EPEL (Rocky 8)
+- 自动启用 crond (RHEL 系默认不启动)
 
 ## 部署说明
 
