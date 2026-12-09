@@ -63,6 +63,7 @@ function clearCookie(res, name) {
 
 function sendJson(res, status, obj, headers = {}) {
   const body = JSON.stringify(obj);
+  securityHeaders(res);
   res.writeHead(status, {
     'Content-Type': 'application/json; charset=utf-8',
     'Cache-Control': 'no-store',
@@ -73,6 +74,7 @@ function sendJson(res, status, obj, headers = {}) {
 }
 
 function sendHtml(res, status, html, headers = {}) {
+  securityHeaders(res);
   res.writeHead(status, {
     'Content-Type': 'text/html; charset=utf-8',
     'Cache-Control': 'no-store',
@@ -84,6 +86,7 @@ function sendHtml(res, status, html, headers = {}) {
 }
 
 function sendText(res, status, text) {
+  securityHeaders(res);
   res.writeHead(status, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' });
   res.end(text);
 }
@@ -113,17 +116,33 @@ function readJsonBody(req, limit = 1024 * 1024) {
   });
 }
 
-// 状态变更请求防护：自定义头 + Origin 校验
+// 状态变更请求防护：自定义头 + 同源(Origin == Host)校验
+// 仅允许：带 X-Requested-With 头，且 Origin 主机名与请求 Host 一致（无 Origin 视为非浏览器客户端放行）
 function checkMutation(req) {
   if (req.headers['x-requested-with'] !== 'blog') return false;
   const origin = req.headers.origin;
   if (!origin) return true; // curl 等非浏览器客户端
+  const host = req.headers.host;
+  if (!host) return false;
   try {
-    const u = new URL(origin);
-    return Boolean(u.hostname);
+    const o = new URL(origin);
+    const h = host.split(':')[0].toLowerCase();
+    return o.hostname.toLowerCase() === h;
   } catch {
     return false;
   }
+}
+
+// 统一安全响应头（HSTS / 防嵌套 / CSP / 引荐策略）
+function securityHeaders(res, extra) {
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Strict-Transport-Security', 'max-age=31536000');
+  res.setHeader(
+    'Content-Security-Policy',
+    "default-src 'self'; img-src 'self' data: https:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; object-src 'none'; base-uri 'self'; form-action 'self'"
+  );
+  if (extra) for (const [k, v] of Object.entries(extra)) res.setHeader(k, v);
 }
 
 function stripHtml(html) {
@@ -159,6 +178,7 @@ module.exports = {
   sendText,
   readJsonBody,
   checkMutation,
+  securityHeaders,
   stripHtml,
   excerptOf,
 };

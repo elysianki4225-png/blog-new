@@ -211,6 +211,7 @@ function serveStatic(req, res, pathname) {
   }
   if (!st.isFile()) return false;
   const ext = path.extname(full).toLowerCase();
+  U.securityHeaders(res);
   res.writeHead(200, {
     'Content-Type': MIME[ext] || 'application/octet-stream',
     'Cache-Control': 'public, max-age=300',

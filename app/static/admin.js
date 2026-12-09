@@ -509,7 +509,9 @@
         var body = m.kind === 'video'
           ? '<video controls preload="metadata" src="/tgfile/' + m.id + '"></video>' +
             '<div style="font-size:13px;color:var(--md-on-surface-variant)">' + esc(m.name || 'video') + ' · ' + fmtSize(m.size) + '</div>'
-          : '<p class="memo-text">' + esc(m.text || '') + '</p>';
+          : '<p class="memo-text">' + (m.text
+            ? esc(m.text)
+            : '<span style="color:var(--md-on-surface-variant)">文字备忘录已存于 Telegram（本地不落盘）</span>') + '</p>';
         return '<div class="memo-card">' + body +
           '<div class="memo-foot"><span>' + fmtTs(m.created_at) + '</span>' +
           '<button class="icon-btn danger" data-del="' + m.id + '" title="删除">' + ic('trash', 'ic-sm') + '</button></div></div>';

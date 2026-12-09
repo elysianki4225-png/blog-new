@@ -355,9 +355,10 @@ async function handleAdmin(ctx, req, res, u) {
     }
     try {
       const msg = await TG.sendText(t.token, t.chatId, text);
+      // 文字正文只存于 Telegram，本地仅保留引用（tg_msg_id / chat_id），不落盘
       db.prepare(
-        'INSERT INTO memos(kind, text, tg_msg_id, chat_id, created_at) VALUES(\'text\', ?, ?, ?, ?)'
-      ).run(text, msg.message_id, t.chatId, now());
+        "INSERT INTO memos(kind, tg_msg_id, chat_id, created_at) VALUES('text', ?, ?, ?)"
+      ).run(msg.message_id, t.chatId, now());
       U.sendJson(res, 200, { ok: true, id: Number(db.prepare('SELECT last_insert_rowid() r').get().r) });
     } catch (e) {
       bad(res, '发送失败: ' + String(e.message).slice(0, 160), 502);
