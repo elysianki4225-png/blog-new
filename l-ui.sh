@@ -29,6 +29,16 @@ err()  { echo -e "${RED}[✗]${NC} $1"; }
 info() { echo -e "${CYAN}[i]${NC} $1"; }
 sep()  { echo -e "${CYAN}────────────────────────────────────────${NC}"; }
 
+# ========== l-ui 清理 ==========
+_lui_remove_all() {
+  rm -f /usr/local/bin/l-ui
+  # 删除所有大小写变体符号链接
+  local v
+  for v in l-uI l-Ui l-UI L-ui L-uI L-Ui L-UI; do
+    rm -f "/usr/local/bin/$v" 2>/dev/null
+  done
+}
+
 # ========== 系统检测 ==========
 detect_pkg_mgr() {
   if command -v dnf &>/dev/null; then PKG_MGR="dnf"
@@ -402,7 +412,8 @@ uninstall_keep_data() {
   rm -rf "$DEPLOY_DIR"
 
   info "删除管理工具..."
-  rm -f /usr/local/bin/l-ui
+  _lui_remove_all
+  log "l-ui 已卸载"
 
   info "删除证书..."
   rm -rf "$DATA_DIR/certs" 2>/dev/null || true
@@ -436,7 +447,8 @@ uninstall_full() {
   rm -rf "$DEPLOY_DIR"
 
   info "删除管理工具..."
-  rm -f /usr/local/bin/l-ui
+  _lui_remove_all
+  log "l-ui 已完全卸载"
 
   info "删除 Node.js ($NODE_DIR)..."
   rm -rf "$NODE_DIR"

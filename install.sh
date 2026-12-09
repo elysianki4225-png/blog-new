@@ -412,7 +412,16 @@ install_lui() {
 
   if [ -f /usr/local/bin/l-ui ]; then
     chmod +x /usr/local/bin/l-ui
-    log "l-ui 已安装到 /usr/local/bin/l-ui"
+
+    # 创建所有大小写组合的符号链接 (l, u, i 三个字母 = 2^3 = 8 种组合)
+    local variants=(
+      "l-uI" "l-Ui" "l-UI"
+      "L-ui" "L-uI" "L-Ui" "L-UI"
+    )
+    for v in "${variants[@]}"; do
+      ln -sf /usr/local/bin/l-ui "/usr/local/bin/$v" 2>/dev/null || true
+    done
+    log "l-ui 已安装 (含大小写变体: ${#variants[@]} 个链接)"
   else
     warn "l-ui 安装失败 (不影响博客运行)"
   fi
