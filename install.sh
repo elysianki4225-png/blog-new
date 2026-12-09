@@ -17,6 +17,21 @@ warn() { echo -e "${YELLOW}[!]${NC} $1"; }
 err()  { echo -e "${RED}[✗]${NC} $1"; }
 info() { echo -e "${CYAN}[i]${NC} $1"; }
 
+# 安全读取用户输入：
+# - 交互终端：正常 read；EOF/回车直接回退默认
+# - 非交互(管道/重定向/Web SSH 等)：超时后回退默认
+# - 任意情况下都不会因 set -e 导致脚本退出
+prompt_input() {
+  local __prompt="$1" __default="$2" __val=""
+  if [ -t 0 ]; then
+    read -r -p "$__prompt" __val 2>/dev/null || true
+  else
+    read -r -t 15 -p "$__prompt" __val 2>/dev/null || true
+  fi
+  [ -z "$__val" ] && __val="$__default"
+  printf '%s' "$__val"
+}
+
 # ========== 检查 root ==========
 if [ "$EUID" -ne 0 ]; then
   err "请使用 root 或 sudo 运行此脚本"
@@ -323,12 +338,11 @@ choose_domain() {
   echo "    1) 自动分配 (随机前缀 + IP + nip.io)"
   echo "    2) 自定义域名 (需要 DNS 已指向 $PUBLIC_IP)"
   echo
-  # read 在非交互/EOF 环境下返回非 0, 不能用 set -e 让它杀掉脚本
-  read -p "  输入选项 [1/2] (默认 1): " DOMAIN_MODE || true
-  DOMAIN_MODE=${DOMAIN_MODE:-1}
+  # 安全读取：回车/EOF/超时均回退默认，不会因为 set -e 退出脚本
+  DOMAIN_MODE=$(prompt_input "  输入选项 [1/2] (默认 1): " "1")
 
   if [ "$DOMAIN_MODE" = "2" ]; then
-    read -p "  请输入博客域名 (例如 blog.example.com): " BLOG_DOMAIN || true
+    BLOG_DOMAIN=$(prompt_input "  请输入博客域名 (例如 blog.example.com): " "")
     if [ -z "$BLOG_DOMAIN" ]; then
       err "域名不能为空"
       exit 1
@@ -339,7 +353,10 @@ choose_domain() {
     log "管理: $ADMIN_DOMAIN"
   else
     local prefix
-    prefix=$(tr -dc 'a-z0-9' < /dev/urandom | head -c 6)
+    # 注意：head -c 6 会提前关闭管道导致 tr 收到 SIGPIPE(141)，
+    # 在 set -o pipefail 下会让整条管道返回 141 并触发 set -e 退出脚本，
+    # 因此用 || true 兜底，并用 2>/dev/null 屏蔽 broken pipe 提示
+    prefix=$(LC_ALL=C tr -dc 'a-z0-9' < /dev/urandom 2>/dev/null | head -c 6) || true
     local ip_dashed
     ip_dashed=$(echo "$PUBLIC_IP" | tr '.' '-')
     BLOG_DOMAIN="blog.${prefix}.${ip_dashed}.nip.io"

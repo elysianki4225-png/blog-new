@@ -319,7 +319,7 @@ EOF
 cmd_reinstall() {
   echo
   warn "重新安装将重新下载并部署代码，但保留数据"
-  read -p "确认重新安装? [y/N]: " confirm
+  read -p "确认重新安装? [y/N]: " confirm || true
   if [[ "$confirm" != [yY] ]]; then
     info "已取消"
     return
@@ -384,7 +384,7 @@ cmd_uninstall() {
   echo "    2) 完全卸载 (删除所有文件、数据、配置)"
   echo "    0) 取消"
   echo
-  read -p "  选择模式: " mode
+  read -p "  选择模式: " mode || true
 
   case "$mode" in
     0) info "已取消"; return;;
@@ -397,7 +397,7 @@ cmd_uninstall() {
 uninstall_keep_data() {
   echo
   warn "将删除程序但保留数据目录 ($DATA_DIR)"
-  read -p "确认? [y/N]: " c
+  read -p "确认? [y/N]: " c || true
   [[ "$c" != [yY] ]] && info "已取消" && return
 
   info "停止服务..."
@@ -429,7 +429,7 @@ uninstall_keep_data() {
 uninstall_full() {
   echo
   err "完全卸载将删除所有数据，此操作不可恢复！"
-  read -p "输入 YES 确认: " confirm
+  read -p "输入 YES 确认: " confirm || true
   if [ "$confirm" != "YES" ]; then
     info "已取消"
     return
@@ -531,7 +531,7 @@ cmd_change_domain() {
     return
   fi
 
-  read -p "  新的博客域名: " new_blog
+  read -p "  新的博客域名: " new_blog || true
   if [ -z "$new_blog" ]; then
     err "域名不能为空"
     return
@@ -548,7 +548,7 @@ cmd_change_domain() {
   info "  博客: $new_blog"
   info "  管理: $new_admin"
 
-  read -p "  立即重启服务? [y/N]: " restart
+  read -p "  立即重启服务? [y/N]: " restart || true
   if [[ "$restart" == [yY] ]]; then
     systemctl restart "$SERVICE"
     log "服务已重启"
@@ -570,7 +570,7 @@ cmd_snapshots() {
     fi
   done
   echo
-  read -p "查看差异? [y/N]: " show_diff
+  read -p "查看差异? [y/N]: " show_diff || true
   if [[ "$show_diff" == [yY] ]]; then
     diff_snapshots
   fi
