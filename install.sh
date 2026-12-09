@@ -85,6 +85,10 @@ detect_os() {
 
 detect_os
 
+# ========== 全局路径 (快照函数需要) ==========
+NODE_DIR="/opt/nodejs"
+DEPLOY_DIR="/opt/myblog"
+
 # ========== 安装前快照 ==========
 SNAP_DIR="/var/log/myblog"
 PRE_SNAP="$SNAP_DIR/pre-install-snapshot.log"
@@ -246,7 +250,6 @@ install_deps
 
 # ========== Node.js ==========
 NODE_VERSION="24.14.0"
-NODE_DIR="/opt/nodejs"
 
 install_node() {
   if [ -x "$NODE_DIR/bin/node" ]; then
@@ -349,7 +352,6 @@ choose_domain() {
 choose_domain
 
 # ========== 部署 ==========
-DEPLOY_DIR="/opt/myblog"
 DATA_DIR="$DEPLOY_DIR/data"
 mkdir -p "$DEPLOY_DIR" "$DATA_DIR"
 
