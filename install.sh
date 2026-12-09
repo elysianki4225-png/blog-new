@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # 我的博客 - 一键部署脚本
-# 支持: Debian 11/13, Ubuntu 22/26
+# 支持: Debian 11/13, Ubuntu 22/26, Rocky Linux 8/9
 # 全自动: HTTPS 证书, IP 检测, 随机域名或自定义域名
 
 set -euo pipefail
@@ -37,23 +37,38 @@ case "$OS_ID" in
       11|13) log "检测到 Debian $OS_VERSION";;
       *) err "仅支持 Debian 11 或 13，当前版本: $OS_VERSION"; exit 1;;
     esac
+    PKG_MGR="apt"
     ;;
   ubuntu)
     case "$OS_VERSION" in
       22.04|26.04) log "检测到 Ubuntu $OS_VERSION";;
       *) err "仅支持 Ubuntu 22.04 或 26.04，当前版本: $OS_VERSION"; exit 1;;
     esac
+    PKG_MGR="apt"
+    ;;
+  rocky|rhel|centos|almalinux)
+    case "$OS_VERSION" in
+      8*|9*) log "检测到 ${PRETTY_NAME}";;
+      *) err "仅支持 Rocky/RHEL/CentOS/AlmaLinux 8 或 9，当前版本: $OS_VERSION"; exit 1;;
+    esac
+    PKG_MGR="dnf"
     ;;
   *)
-    err "不支持的操作系统: $OS_ID，仅支持 Debian 11/13 或 Ubuntu 22/26"
+    err "不支持的操作系统: $OS_ID，仅支持 Debian 11/13、Ubuntu 22/26 或 Rocky Linux 8/9"
     exit 1
     ;;
 esac
 
 # 安装依赖
 log "安装系统依赖..."
-apt-get update -qq
-apt-get install -y -qq curl git openssl socat netcat > /dev/null
+if [ "$PKG_MGR" = "apt" ]; then
+  apt-get update -qq
+  apt-get install -y -qq curl git openssl socat netcat > /dev/null
+else
+  # Rocky/RHEL 系使用 dnf
+  dnf install -y -q curl git openssl socat nmap-ncat > /dev/null 2>&1 || \
+  yum install -y -q curl git openssl socat nmap-ncat > /dev/null 2>&1 || true
+fi
 
 # 检查 Node.js
 NODE_VERSION="24.14.0"
