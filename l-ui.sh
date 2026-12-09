@@ -612,7 +612,8 @@ main() {
   if [ $# -eq 0 ]; then
     while true; do
       show_menu
-      read -p "  请选择 [0-11]: " choice
+      # EOF (stdin 关闭/非交互) 时退出, 避免无限重绘菜单
+      if ! read -p "  请选择 [0-11]: " choice; then info "stdin 已关闭，退出。"; exit 0; fi
       echo
       case "$choice" in
         1) cmd_status;;
@@ -630,7 +631,7 @@ main() {
         *) err "无效选项，请重试";;
       esac
       echo
-      read -p "按回车继续..."
+      read -p "按回车继续..." || true
     done
   else
     # 支持命令行模式: l-ui status, l-ui restart, etc.

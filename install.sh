@@ -323,11 +323,12 @@ choose_domain() {
   echo "    1) 自动分配 (随机前缀 + IP + nip.io)"
   echo "    2) 自定义域名 (需要 DNS 已指向 $PUBLIC_IP)"
   echo
-  read -p "  输入选项 [1/2] (默认 1): " DOMAIN_MODE
+  # read 在非交互/EOF 环境下返回非 0, 不能用 set -e 让它杀掉脚本
+  read -p "  输入选项 [1/2] (默认 1): " DOMAIN_MODE || true
   DOMAIN_MODE=${DOMAIN_MODE:-1}
 
   if [ "$DOMAIN_MODE" = "2" ]; then
-    read -p "  请输入博客域名 (例如 blog.example.com): " BLOG_DOMAIN
+    read -p "  请输入博客域名 (例如 blog.example.com): " BLOG_DOMAIN || true
     if [ -z "$BLOG_DOMAIN" ]; then
       err "域名不能为空"
       exit 1

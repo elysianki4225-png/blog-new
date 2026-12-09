@@ -20,7 +20,7 @@
 ## 快速开始
 
 ```bash
-# 下载脚本
+# 下载脚本 (如更新后内容未变化，加 ?t=$(date +%s) 绕过 CDN 缓存)
 curl -fsSL https://raw.githubusercontent.com/elysianki4225-png/blog-new/main/install.sh -o install.sh
 chmod +x install.sh
 
