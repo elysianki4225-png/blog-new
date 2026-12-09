@@ -264,22 +264,6 @@ class LogStore {
   }
 }
 
-// ---------- 访问量 ----------
-function recordVisit(db, req) {
-  // 每浏览器每天计一次（cookie mb_vd），另累计总数
-  const cookies = req.headers.cookie || '';
-  const m = /(?:^|;\s*)mb_vd=([^;]+)/.exec(cookies);
-  const today = new Date().toISOString().slice(0, 10);
-  let fresh = false;
-  if (!m || decodeURIComponent(m[1]) !== today) fresh = true;
-  if (fresh) {
-    db.prepare('INSERT INTO counters(key, val) VALUES(\'visits_total\', 1) ON CONFLICT(key) DO UPDATE SET val=val+1').run();
-    db.prepare('INSERT INTO visits_daily(day, val) VALUES(?, 1) ON CONFLICT(day) DO UPDATE SET val=val+1').run(today);
-    return true; // 需要下发 cookie
-  }
-  return false;
-}
-
 module.exports = {
   normalizeIp,
   maskIp,
@@ -289,7 +273,6 @@ module.exports = {
   BanCache,
   Threat,
   LogStore,
-  recordVisit,
   parseV6,
   compressV6,
 };

@@ -83,6 +83,13 @@ async function handleBlogPage(ctx, req, res, u) {
 
   if (pathname === '/logout' && req.method === 'POST') {
     const { clearCookie } = require('./util');
+    const tok = U.parseCookies(req).mb_u;
+    if (tok) {
+      const crypto = require('node:crypto');
+      ctx.db.prepare("DELETE FROM sessions WHERE token_hash=? AND kind='user'").run(
+        crypto.createHash('sha256').update(tok).digest('hex')
+      );
+    }
     clearCookie(res, 'mb_u');
     res.writeHead(302, { Location: '/', 'Cache-Control': 'no-store' });
     res.end();
