@@ -85,6 +85,49 @@ detect_os() {
 
 detect_os
 
+# ========== 安装前快照 ==========
+SNAP_DIR="/var/log/myblog"
+PRE_SNAP="$SNAP_DIR/pre-install-snapshot.log"
+POST_SNAP="$SNAP_DIR/post-install-snapshot.log"
+
+create_pre_snapshot() {
+  log "创建安装前快照..."
+  mkdir -p "$SNAP_DIR"
+  {
+    echo "# MyBlog 安装前快照"
+    echo "# 时间: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "# 主机: $(hostname)"
+    echo "# 系统: $OS_NAME"
+    echo
+    echo "# --- packages ---"
+    if command -v rpm &>/dev/null; then rpm -qa --qf '%{NAME}\n' 2>/dev/null | sort
+    elif command -v dpkg &>/dev/null; then dpkg -l 2>/dev/null | awk '$1=="ii"{print $2}' | sort
+    fi
+    echo
+    echo "# --- systemd_units ---"
+    systemctl list-unit-files --type=service 2>/dev/null | grep -iE "myblog|acme" || true
+    echo
+    echo "# --- cron ---"
+    crontab -l 2>/dev/null || echo "# (empty)"
+    echo
+    echo "# --- firewall ---"
+    command -v firewall-cmd &>/dev/null && firewall-cmd --list-all 2>/dev/null | grep -E "services|ports" || true
+    command -v ufw &>/dev/null && ufw status 2>/dev/null | grep -v "Status:" || true
+    echo
+    echo "# --- nodejs ---"
+    ls -la "$NODE_DIR/bin/" 2>/dev/null || echo "# (not installed)"
+    echo
+    echo "# --- myblog_dir ---"
+    ls "$DEPLOY_DIR/" 2>/dev/null || echo "# (not installed)"
+    echo
+    echo "# --- acme ---"
+    ls /root/.acme.sh/ 2>/dev/null | head -5 || echo "# (not installed)"
+  } > "$PRE_SNAP"
+  log "安装前快照: $PRE_SNAP ($(wc -l < "$PRE_SNAP") 行)"
+}
+
+create_pre_snapshot
+
 # ========== 系统级优化 ==========
 
 # ---------- RHEL 系特殊处理 ----------
@@ -352,6 +395,31 @@ deploy_app() {
 
 deploy_app
 
+# ========== 安装 l-ui 管理工具 ==========
+install_lui() {
+  log "安装管理工具 l-ui..."
+
+  local lui_src="$SCRIPT_DIR/l-ui.sh"
+
+  if [ -f "$lui_src" ]; then
+    cp "$lui_src" /usr/local/bin/l-ui
+  else
+    # 从 GitHub 下载
+    info "从 GitHub 下载 l-ui..."
+    curl -fsSL "https://raw.githubusercontent.com/elysianki4225-png/blog-new/main/l-ui.sh" \
+      -o /usr/local/bin/l-ui 2>/dev/null || true
+  fi
+
+  if [ -f /usr/local/bin/l-ui ]; then
+    chmod +x /usr/local/bin/l-ui
+    log "l-ui 已安装到 /usr/local/bin/l-ui"
+  else
+    warn "l-ui 安装失败 (不影响博客运行)"
+  fi
+}
+
+install_lui
+
 # ========== systemd 服务 ==========
 setup_service() {
   log "配置 systemd 服务..."
@@ -497,6 +565,50 @@ final_check() {
 
 final_check
 
+# ========== 安装后快照 ==========
+create_post_snapshot() {
+  log "创建安装后快照..."
+  {
+    echo "# MyBlog 安装后快照"
+    echo "# 时间: $(date '+%Y-%m-%d %H:%M:%S')"
+    echo "# 主机: $(hostname)"
+    echo "# 系统: $OS_NAME"
+    echo
+    echo "# --- packages ---"
+    if command -v rpm &>/dev/null; then rpm -qa --qf '%{NAME}\n' 2>/dev/null | sort
+    elif command -v dpkg &>/dev/null; then dpkg -l 2>/dev/null | awk '$1=="ii"{print $2}' | sort
+    fi
+    echo
+    echo "# --- systemd_units ---"
+    systemctl list-unit-files --type=service 2>/dev/null | grep -iE "myblog|acme" || true
+    echo
+    echo "# --- cron ---"
+    crontab -l 2>/dev/null || echo "# (empty)"
+    echo
+    echo "# --- firewall ---"
+    command -v firewall-cmd &>/dev/null && firewall-cmd --list-all 2>/dev/null | grep -E "services|ports" || true
+    command -v ufw &>/dev/null && ufw status 2>/dev/null | grep -v "Status:" || true
+    echo
+    echo "# --- nodejs ---"
+    ls -la "$NODE_DIR/bin/" 2>/dev/null || echo "# (not installed)"
+    echo
+    echo "# --- myblog_dir ---"
+    ls "$DEPLOY_DIR/" 2>/dev/null || echo "# (not installed)"
+    echo
+    echo "# --- acme ---"
+    ls /root/.acme.sh/ 2>/dev/null | head -5 || echo "# (not installed)"
+    echo
+    echo "# --- certs ---"
+    find "$DATA_DIR/certs" -name "*.pem" 2>/dev/null | sort || echo "# (none)"
+    echo
+    echo "# --- db ---"
+    find "$DATA_DIR" -maxdepth 1 -name "*.db" -o -name "*.db-wal" 2>/dev/null | sort || echo "# (none)"
+  } > "$POST_SNAP"
+  log "安装后快照: $POST_SNAP ($(wc -l < "$POST_SNAP") 行)"
+}
+
+create_post_snapshot
+
 # ========== 输出结果 ==========
 echo
 echo "=========================================="
@@ -513,12 +625,14 @@ if [ "$DOMAIN_MODE_CUSTOM" = "0" ]; then
 fi
 echo
 echo "  管理命令:"
+echo "    ${CYAN}l-ui${NC}         打开管理面板 (重启/修复/卸载等)"
 echo "    查看日志:   journalctl -u myblog -f"
 echo "    重启服务:   systemctl restart myblog"
 echo "    停止服务:   systemctl stop myblog"
 echo "    查看状态:   systemctl status myblog"
 echo
 echo "  数据目录: $DATA_DIR"
+echo "  快照目录: $SNAP_DIR"
 echo
 echo "  系统信息:"
 echo "    操作系统: $OS_NAME"
