@@ -168,12 +168,13 @@ install_deps() {
   if [ "$PKG_MGR" = "apt" ]; then
     apt-get update -qq
     # netcat 在 Debian/Ubuntu 是虚拟包，明确用 netcat-openbsd
+    # tar 在部分最小化安装中可能缺失
     apt-get install -y -qq curl git openssl socat ca-certificates \
-      netcat-openbsd xz-utils cron > /dev/null
+      netcat-openbsd xz-utils cron tar gzip > /dev/null
   else
     # RHEL 系: nmap-ncat 是 netcat 的替代
-    local pkgs="curl git openssl socat ca-certificates nmap-ncat cronie"
-    # Rocky 8 可能没有 cronie 预装
+    # tar/gzip 在 Rocky/CentOS 最小化安装中可能缺失
+    local pkgs="curl git openssl socat ca-certificates nmap-ncat cronie tar gzip xz"
     $PKG_MGR install -y -q $pkgs 2>/dev/null || \
       yum install -y -q $pkgs 2>/dev/null || true
 
