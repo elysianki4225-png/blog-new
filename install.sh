@@ -297,7 +297,8 @@ export PATH="$NODE_DIR/bin:$PATH"
 
 # ========== 检测公网 IP ==========
 detect_ip() {
-  log "检测公网 IP..."
+  # log/err 输出到 stderr，只有纯 IP 输出到 stdout 供 $() 捕获
+  log "检测公网 IP..." >&2
   local ip=""
   for svc in "https://api.ipify.org" "https://ifconfig.me" "https://icanhazip.com" "https://ip.sb"; do
     ip=$(curl -fs --max-time 5 "$svc" 2>/dev/null || true)
@@ -306,10 +307,10 @@ detect_ip() {
     fi
   done
   if [ -z "$ip" ]; then
-    err "无法检测公网 IP，请检查网络连接"
+    err "无法检测公网 IP，请检查网络连接" >&2
     exit 1
   fi
-  log "公网 IP: $ip"
+  log "公网 IP: $ip" >&2
   echo "$ip"
 }
 
